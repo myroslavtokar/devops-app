@@ -1,0 +1,23 @@
+# Local development only: a PostgreSQL instance for running the app on a laptop.
+# In the cloud the database is a managed service (AWS RDS) created by Terraform (Session 2–3).
+# The credentials below are local throwaway values, NOT production secrets.
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    container_name: devops_app_postgres
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "54322:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
