@@ -89,6 +89,7 @@ infra/                    Terraform (Session 02, planned)
 - [docs/architecture.md](docs/architecture.md) — architecture, public/private boundaries, secrets
 - [docs/backlog.md](docs/backlog.md) — backlog по сесіях
 - [docs/ownership.md](docs/ownership.md) — Owner / Reviewer matrix
+- [docs/sessions/](docs/sessions/) — звіти по кожній сесії курсу
 
 ## Secrets
 
