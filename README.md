@@ -1,119 +1,95 @@
-# Next.js SaaS Starter
+# devops-app
 
-This is a starter template for building a SaaS application using **Next.js** with support for authentication, Stripe integration for payments, and a dashboard for logged-in users.
+Навчальний DevOps-проєкт: 3-tier application **Frontend → Backend → PostgreSQL**, який крок за кроком отримує infrastructure as code, CI/CD, deployment в AWS, load testing та observability.
 
-**Demo: [https://next-saas-start.vercel.app/](https://next-saas-start.vercel.app/)**
+Application — це [Next.js SaaS Starter](https://github.com/nextjs/saas-starter) (MIT License, див. [LICENSE](LICENSE)). Програмування не є метою проєкту — application потрібен як реальний об'єкт для DevOps-практики.
 
-## Features
+## Architecture (коротко)
 
-- Marketing landing page (`/`) with animated Terminal element
-- Pricing page (`/pricing`) which connects to Stripe Checkout
-- Dashboard pages with CRUD operations on users/teams
-- Basic RBAC with Owner and Member roles
-- Subscription management with Stripe Customer Portal
-- Email/password authentication with JWTs stored to cookies
-- Global middleware to protect logged-in routes
-- Local middleware to protect Server Actions or validate Zod schemas
-- Activity logging system for any user events
+```
+User ──HTTPS──▶ ALB (public) ──▶ Next.js container (private)  ──▶ RDS PostgreSQL (private)
+                                   Frontend + Backend / API
+```
 
-## Tech Stack
+- **Frontend** — Next.js pages / React UI (`app/`, `components/`)
+- **Backend / API** — Route Handlers (`app/api/*`), Server Actions, auth (`lib/auth`, `middleware.ts`)
+- **Database** — PostgreSQL через Drizzle ORM (`lib/db`)
 
-- **Framework**: [Next.js](https://nextjs.org/)
-- **Database**: [Postgres](https://www.postgresql.org/)
-- **ORM**: [Drizzle](https://orm.drizzle.team/)
-- **Payments**: [Stripe](https://stripe.com/)
-- **UI Library**: [shadcn/ui](https://ui.shadcn.com/)
+Детально: [docs/architecture.md](docs/architecture.md)
 
-## Getting Started
+| | Choice |
+|---|---|
+| Cloud | AWS (`eu-central-1`) |
+| Git / CI/CD | GitHub / GitHub Actions |
+| IaC | Terraform |
+| Runtime | ECS Fargate *(planned)* |
+| Database | Amazon RDS for PostgreSQL *(planned)* |
+
+## Локальний запуск
+
+### Вимоги
+
+- Node.js 20+ і [pnpm](https://pnpm.io/installation)
+- Docker (для локальної PostgreSQL)
+
+### Кроки
 
 ```bash
-git clone https://github.com/nextjs/saas-starter
-cd saas-starter
+# 1. Залежності
 pnpm install
-```
 
-## Running Locally
+# 2. Локальна PostgreSQL у Docker (порт 54322)
+docker compose up -d
 
-[Install](https://docs.stripe.com/stripe-cli) and log in to your Stripe account:
+# 3. Environment variables
+cp .env.example .env
+# згенеруйте AUTH_SECRET і вставте в .env:
+openssl rand -base64 32
 
-```bash
-stripe login
-```
-
-Use the included setup script to create your `.env` file:
-
-```bash
-pnpm db:setup
-```
-
-Run the database migrations and seed the database with a default user and team:
-
-```bash
+# 4. Схема БД і тестові дані
 pnpm db:migrate
 pnpm db:seed
-```
 
-This will create the following user and team:
-
-- User: `test@test.com`
-- Password: `admin123`
-
-You can also create new users through the `/sign-up` route.
-
-Finally, run the Next.js development server:
-
-```bash
+# 5. Dev server
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to see the app in action.
+Відкрийте http://localhost:3000. Тестовий користувач після `db:seed`: `test@test.com` / `admin123`.
 
-You can listen for Stripe webhooks locally through their CLI to handle subscription change events:
+Stripe для локального запуску не обов'язковий: без реальних ключів не працюватиме лише checkout на `/pricing`. Якщо потрібен — візьміть test keys з https://dashboard.stripe.com/test/apikeys і запустіть `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
+
+### Зупинити / очистити
 
 ```bash
-stripe listen --forward-to localhost:3000/api/stripe/webhook
+docker compose down        # зупинити БД (дані зберігаються у volume)
+docker compose down -v     # зупинити й видалити дані
 ```
 
-## Testing Payments
+## Repository structure
 
-To test Stripe payments, use the following test card details:
+```
+app/, components/, lib/   application source code
+lib/db/migrations/        SQL migrations (Drizzle)
+docs/                     architecture, backlog, ownership
+docker-compose.yml        local PostgreSQL (тільки для розробки)
+.env.example              список env variables без секретів
+infra/                    Terraform (Session 02, planned)
+.github/                  PR template, CI/CD workflows (planned)
+```
 
-- Card Number: `4242 4242 4242 4242`
-- Expiration: Any future date
-- CVC: Any 3-digit number
+## Git workflow
 
-## Going to Production
+- `main` — завжди робочий стан. Прямі commits у `main` не робимо.
+- Кожна зміна — окрема гілка (`session-01/kickoff`, `feat/...`, `fix/...`, `infra/...`) → Pull Request → review → merge.
+- PR заповнюється за шаблоном [.github/pull_request_template.md](.github/pull_request_template.md).
+- Releases позначаються git tags (`v0.1.0`, ...).
 
-When you're ready to deploy your SaaS application to production, follow these steps:
+## Project docs
 
-### Set up a production Stripe webhook
+- [docs/architecture.md](docs/architecture.md) — architecture, public/private boundaries, secrets
+- [docs/backlog.md](docs/backlog.md) — backlog по сесіях
+- [docs/ownership.md](docs/ownership.md) — Owner / Reviewer matrix
 
-1. Go to the Stripe Dashboard and create a new webhook for your production environment.
-2. Set the endpoint URL to your production API route (e.g., `https://yourdomain.com/api/stripe/webhook`).
-3. Select the events you want to listen for (e.g., `checkout.session.completed`, `customer.subscription.updated`).
+## Secrets
 
-### Deploy to Vercel
-
-1. Push your code to a GitHub repository.
-2. Connect your repository to [Vercel](https://vercel.com/) and deploy it.
-3. Follow the Vercel deployment process, which will guide you through setting up your project.
-
-### Add environment variables
-
-In your Vercel project settings (or during deployment), add all the necessary environment variables. Make sure to update the values for the production environment, including:
-
-1. `BASE_URL`: Set this to your production domain.
-2. `STRIPE_SECRET_KEY`: Use your Stripe secret key for the production environment.
-3. `STRIPE_WEBHOOK_SECRET`: Use the webhook secret from the production webhook you created in step 1.
-4. `POSTGRES_URL`: Set this to your production database URL.
-5. `AUTH_SECRET`: Set this to a random string. `openssl rand -base64 32` will generate one.
-
-## Other Templates
-
-While this template is intentionally minimal and to be used as a learning resource, there are other paid versions in the community which are more full-featured:
-
-- https://achromatic.dev
-- https://shipfa.st
-- https://makerkit.dev
-- https://zerotoshipped.com
-- https://turbostarter.dev
+`.env` ігнорується Git. У repository є лише `.env.example` з placeholder-значеннями. Реальні secrets у cloud зберігаються в AWS Secrets Manager.

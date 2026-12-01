@@ -1,0 +1,61 @@
+# Backlog
+
+Кожен пункт — кандидат у GitHub Issue. Формат: `[ ]` todo, `[x]` done.
+Labels: `stage-1`, `stage-2`, `infra`, `ci-cd`, `docs`, `security`, `observability`.
+
+## Stage 1 — Build & Deploy
+
+### Session 01 — Architecture, Git & Project Kickoff
+- [x] Repository з application source code
+- [x] README з локальним запуском
+- [x] `docs/architecture.md` + diagram з public/private boundaries
+- [x] Backlog (цей файл) і Owner/Reviewer matrix
+- [x] PR template
+- [ ] Branch protection для `main` (require PR before merging)
+- [ ] Перенести backlog у GitHub Issues / Project board
+
+### Session 02 — Infrastructure as Code
+- [ ] `infra/` з Terraform: provider, versions, variables, outputs
+- [ ] Remote state (S3 + DynamoDB/S3 lock) або задокументований local state
+- [ ] VPC skeleton: public / private app / private DB subnets у 2 AZ
+- [ ] Security groups: `alb-sg`, `app-sg`, `db-sg`
+- [ ] Runtime і DB skeleton
+- [ ] Показати `terraform plan`, пояснити state і drift
+
+### Session 03 — Cloud Networking & Database
+- [ ] RDS PostgreSQL у private DB subnets, `publicly_accessible = false`
+- [ ] DB password у Secrets Manager, не в code / tfvars у Git
+- [ ] Backend → DB connection через `POSTGRES_URL` з secret
+- [ ] Network diagram оновлено
+- [ ] Troubleshooting notes: DNS / route / SG / port / credentials
+
+### Session 04 — Application Runtime
+- [ ] `Dockerfile` (multi-stage, Next.js standalone output)
+- [ ] Health endpoint `/api/health` (app + DB check)
+- [ ] ECR repository
+- [ ] ECS cluster, task definition, service; ALB + target group health check
+- [ ] Env vars + secrets references у task definition
+- [ ] DB migrations у cloud
+- [ ] Runtime choice rationale у docs
+
+### Session 05 — Build Pipeline
+- [ ] GitHub Actions: lint/build → Docker image
+- [ ] Image tag = git SHA (immutable), push до ECR
+- [ ] GitHub OIDC → IAM role (без static AWS keys)
+
+### Session 06 — Deployment Pipeline
+- [ ] Deploy конкретного image tag в ECS
+- [ ] Post-deploy health verification
+- [ ] Rollback на попередню known-good версію
+
+### Session 07 — Domain, DNS & HTTPS *(optional)*
+- [ ] Route 53 + ACM certificate + HTTPS listener
+
+### Session 08 — Milestone 1 defense
+
+## Stage 2 — Performance & Observability
+- [ ] Load tests: smoke / average / stress / spike (Session 09)
+- [ ] Baseline + numeric thresholds (Session 09)
+- [ ] Metrics, centralized logs, dashboard (Session 10)
+- [ ] ≥ 2 meaningful alerts (Session 10)
+- [ ] Incident: evidence → root cause → fix → same-test retest (Session 11)
