@@ -38,4 +38,15 @@ next-env.d.ts
 
 # Docker
 postgres_data/
+
+# Terraform
+# .terraform.lock.hcl IS committed (pins exact provider versions)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+*.tfvars
+infra/backend.hcl
 .env*.local

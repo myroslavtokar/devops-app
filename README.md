@@ -73,7 +73,7 @@ lib/db/migrations/        SQL migrations (Drizzle)
 docs/                     architecture, backlog, ownership
 docker-compose.yml        local PostgreSQL (тільки для розробки)
 .env.example              список env variables без секретів
-infra/                    Terraform (Session 02, planned)
+infra/                    Terraform для AWS (див. infra/README.md)
 .github/                  PR template, CI/CD workflows (planned)
 ```
 
