@@ -11,15 +11,16 @@ Labels: `stage-1`, `stage-2`, `infra`, `ci-cd`, `docs`, `security`, `observabili
 - [x] `docs/architecture.md` + diagram з public/private boundaries
 - [x] Backlog (цей файл) і Owner/Reviewer matrix
 - [x] PR template
-- [ ] Branch protection для `main` (require PR before merging)
+- [x] Branch protection для `main` (require PR before merging)
 - [ ] Перенести backlog у GitHub Issues / Project board
 
 ### Session 02 — Infrastructure as Code
-- [ ] `infra/` з Terraform: provider, versions, variables, outputs
-- [ ] Remote state (S3 + DynamoDB/S3 lock) або задокументований local state
-- [ ] VPC skeleton: public / private app / private DB subnets у 2 AZ
-- [ ] Security groups: `alb-sg`, `app-sg`, `db-sg`
-- [ ] Runtime і DB skeleton
+- [x] `infra/` з Terraform: provider, versions, variables, outputs
+- [x] Remote state (S3 + S3 native lock), bootstrap config
+- [x] VPC skeleton: public / private app / private DB subnets у 2 AZ
+- [x] Security groups: `alb-sg`, `app-sg`, `db-sg`
+- [x] Runtime і DB skeleton (ECR, ECS cluster, log group, DB subnet group)
+- [ ] AWS account + CLI credentials, bootstrap apply, main apply
 - [ ] Показати `terraform plan`, пояснити state і drift
 
 ### Session 03 — Cloud Networking & Database
