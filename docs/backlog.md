@@ -20,8 +20,8 @@ Labels: `stage-1`, `stage-2`, `infra`, `ci-cd`, `docs`, `security`, `observabili
 - [x] VPC skeleton: public / private app / private DB subnets у 2 AZ
 - [x] Security groups: `alb-sg`, `app-sg`, `db-sg`
 - [x] Runtime і DB skeleton (ECR, ECS cluster, log group, DB subnet group)
-- [ ] AWS account + CLI credentials, bootstrap apply, main apply
-- [ ] Показати `terraform plan`, пояснити state і drift
+- [x] AWS account + CLI credentials, bootstrap apply, main apply
+- [x] Показати `terraform plan`, пояснити state і drift
 
 ### Session 03 — Cloud Networking & Database
 - [ ] RDS PostgreSQL у private DB subnets, `publicly_accessible = false`
