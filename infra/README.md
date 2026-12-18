@@ -17,7 +17,9 @@ infra/
 ├── network.tf          # VPC, subnets (public / private app / private db), route tables
 ├── security.tf         # security groups: alb -> app -> db
 ├── runtime.tf          # ECR repository, ECS cluster, CloudWatch log group
-├── database.tf         # DB subnet group (RDS instance — Session 03)
+├── database.tf         # DB subnet group + RDS PostgreSQL (enable_database)
+├── db-tunnel.tf        # тимчасовий SSM tunnel host до RDS (enable_db_tunnel)
+├── scripts/            # db-tunnel.sh, with-rds-env.sh
 ├── outputs.tf          # корисні значення: subnet IDs, SG IDs, ECR URL, ...
 └── .terraform.lock.hcl # точні версії providers (комітиться)
 ```
@@ -94,6 +96,53 @@ terraform output
 
 Рядок `# forces replacement` пояснює, яке поле спричинило replacement. Перед кожним apply дивіться на підсумок `Plan: X to add, Y to change, Z to destroy`: **несподіване `destroy` — привід зупинитися**.
 
+## Платні ресурси: database (Session 03)
+
+Платне вмикається перемикачами і живе тільки на час робочої сесії. Skeleton вони не чіпають.
+
+| Variable | Що створює | ≈ Вартість |
+|---|---|---|
+| `enable_database` | RDS PostgreSQL 16, `db.t4g.micro`, 20 GiB gp3, single-AZ + secret у Secrets Manager | ~$0.02/h + storage ~$2.3/міс (поки існує) + secret $0.40/міс |
+| `enable_db_tunnel` | EC2 `t4g.nano` + public IPv4, IAM role, `db-tunnel-sg`, rule у `db-sg` | ~$0.01/h |
+
+Сесія ~3 години ≈ **$0.10–0.15**. Не забудьте вимкнути.
+
+```bash
+# Увімкнути (RDS створюється ~5–10 хв)
+terraform plan -out=tfplan -var enable_database=true -var enable_db_tunnel=true
+terraform apply tfplan
+
+# Термінал 1: tunnel  localhost:15432 -> RDS:5432
+brew install --cask session-manager-plugin   # один раз
+infra/scripts/db-tunnel.sh
+
+# Термінал 2: app з POSTGRES_URL з Secrets Manager (пароль не пишеться у файли)
+infra/scripts/with-rds-env.sh pnpm db:migrate
+infra/scripts/with-rds-env.sh pnpm db:seed
+infra/scripts/with-rds-env.sh pnpm dev
+
+# Вимкнути (дані dev-бази видаляються: skip_final_snapshot у dev)
+terraform plan -out=tfplan        # очікується: N to destroy — тільки RDS/tunnel ресурси
+terraform apply tfplan
+```
+
+**Важливо:** якщо ресурси увімкнені, кожен наступний `plan` теж має отримати `-var enable_database=true ...`, інакше Terraform запропонує їх видалити.
+
+## DB troubleshooting: шари по черзі
+
+Timeout і «password authentication failed» — це **різні** проблеми з різних шарів.
+
+| # | Шар | Перевірка | Симптом, якщо зламано |
+|---|---|---|---|
+| 1 | DNS | `dig +short $(terraform output -raw db_address)` → `10.0.20.x/21.x` | `getaddrinfo ENOTFOUND` |
+| 2 | Route | клієнт у VPC? з laptop приватна IP недосяжна | **timeout** |
+| 3 | Firewall (SG) | `db-sg` має inbound 5432 від SG клієнта | **timeout** (SG мовчки відкидає пакети) |
+| 4 | Port / процес | порт 5432, instance `available` | `ECONNREFUSED` (швидка відмова) |
+| 5 | TLS | `sslmode=require` | `no pg_hba.conf entry ... no encryption` |
+| 6 | Credentials | user/password з secret, правильна DB | `password authentication failed` — мережа **працює** |
+
+Правило: **timeout = мережа (2–3), швидка помилка = хтось відповів (4–6)**. Пароль не може спричинити timeout.
+
 ## Configuration vs state vs real infrastructure
 
 | | Що це | Де живе |
@@ -105,7 +154,7 @@ terraform output
 `plan` спершу оновлює state з реального AWS (refresh), а потім порівнює з configuration.
 
 - **Втратити state** = Terraform «забуває» свої ресурси. Наступний `apply` спробує створити все заново (конфлікти імен, дублікати). Тому state у S3 з versioning і `prevent_destroy`.
-- **State може містити secrets** (паролі DB з Session 03) → bucket зашифрований і закритий від public access, state не комітиться в Git.
+- **State може містити secrets** → bucket зашифрований і закритий від public access, state не комітиться в Git. Пароль RDS туди не потрапляє (`manage_master_user_password`).
 - **Lock** (`use_lockfile = true`) — під час `apply` у S3 лежить `.tflock`; другий `apply` чекає/падає, а не псує state.
 
 ## Drift — вправа

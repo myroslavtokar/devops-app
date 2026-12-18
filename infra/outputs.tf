@@ -45,3 +45,34 @@ output "app_log_group" {
 output "db_subnet_group_name" {
   value = aws_db_subnet_group.main.name
 }
+
+# ---------- Database (null while enable_database = false) ----------
+# Connection config WITHOUT the secret value: host/port/db/user are not secrets,
+# the password lives only in Secrets Manager (db_master_secret_arn).
+
+output "db_address" {
+  description = "RDS endpoint DNS name (resolves to a private IP)"
+  value       = one(aws_db_instance.main[*].address)
+}
+
+output "db_port" {
+  value = var.db_port
+}
+
+output "db_name" {
+  value = var.db_name
+}
+
+output "db_username" {
+  value = var.db_username
+}
+
+output "db_master_secret_arn" {
+  description = "Secrets Manager secret (JSON: username, password) created and managed by RDS"
+  value       = one(aws_db_instance.main[*].master_user_secret[0].secret_arn)
+}
+
+output "db_tunnel_instance_id" {
+  description = "Target for SSM port forwarding (null while enable_db_tunnel = false)"
+  value       = one(aws_instance.db_tunnel[*].id)
+}

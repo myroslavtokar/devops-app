@@ -24,11 +24,12 @@ Labels: `stage-1`, `stage-2`, `infra`, `ci-cd`, `docs`, `security`, `observabili
 - [x] Показати `terraform plan`, пояснити state і drift
 
 ### Session 03 — Cloud Networking & Database
-- [ ] RDS PostgreSQL у private DB subnets, `publicly_accessible = false`
-- [ ] DB password у Secrets Manager, не в code / tfvars у Git
-- [ ] Backend → DB connection через `POSTGRES_URL` з secret
-- [ ] Network diagram оновлено
-- [ ] Troubleshooting notes: DNS / route / SG / port / credentials
+- [x] RDS PostgreSQL у private DB subnets, `publicly_accessible = false`
+- [x] DB password у Secrets Manager, не в code / tfvars у Git (RDS-managed secret)
+- [x] Backend → DB connection через `POSTGRES_URL` з secret (SSM tunnel, локальний app)
+- [x] Network diagram оновлено
+- [x] Troubleshooting notes: DNS / route / SG / port / credentials
+- [x] Перемикачі платних ресурсів `enable_database` / `enable_db_tunnel`
 
 ### Session 04 — Application Runtime
 - [ ] `Dockerfile` (multi-stage, Next.js standalone output)
@@ -37,6 +38,10 @@ Labels: `stage-1`, `stage-2`, `infra`, `ci-cd`, `docs`, `security`, `observabili
 - [ ] ECS cluster, task definition, service; ALB + target group health check
 - [ ] Env vars + secrets references у task definition
 - [ ] DB migrations у cloud
+- [ ] `POSTGRES_URL` для ECS з RDS-managed secret (лише `username`/`password` у JSON)
+- [ ] Шлях з private app subnets до ECR / Secrets Manager / CloudWatch (NAT або VPC endpoints)
+- [ ] `STRIPE_SECRET_KEY` у cloud (test key або lazy init Stripe-клієнта)
+- [ ] `tsx` у `devDependencies` (зараз `db:seed` тягне його через `npx`)
 - [ ] Runtime choice rationale у docs
 
 ### Session 05 — Build Pipeline
