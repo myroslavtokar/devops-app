@@ -2,6 +2,7 @@
 # Chain of trust (see docs/architecture.md):
 #
 #   Internet --80/443--> alb-sg --app_port--> app-sg --5432--> db-sg
+#                                       db-tunnel-sg --5432--^   (temporary admin path, db-tunnel.tf)
 #
 # Rules reference other security groups, not IP ranges: "only things in app-sg may reach the DB",
 # no matter which IP an ECS task gets after a restart.

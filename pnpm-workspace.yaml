@@ -1,0 +1,6 @@
+# pnpm 12 does not run dependency install scripts unless they are allowed here
+# (supply-chain protection). These build/verify native binaries:
+allowBuilds:
+  '@tailwindcss/oxide': true # Tailwind CSS compiler
+  esbuild: true # bundler used by drizzle-kit / tsx
+  sharp: true # Next.js image optimization

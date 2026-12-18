@@ -1,6 +1,6 @@
 # Architecture
 
-> Статус: **Session 01 — target architecture**. Частини, позначені *(planned)*, будуть реалізовані в наступних сесіях і цей документ оновлюватиметься разом з ними.
+> Статус: **Session 01 — target architecture**, network/DB — as built у Session 03 (розділ 3a). Частини, позначені *(planned)*, будуть реалізовані в наступних сесіях і цей документ оновлюватиметься разом з ними.
 
 ## 1. Application flow
 
@@ -104,6 +104,59 @@ flowchart TB
 | `db-sg` | 5432 | тільки `app-sg` |
 
 Єдиний consumer бази даних — Backend (ECS tasks). Ні браузер, ні ALB, ні developer laptop не мають прямого доступу до RDS.
+
+## 3a. Network diagram — as built (Session 03)
+
+```mermaid
+flowchart LR
+    internet([Internet])
+    dev([Developer laptop<br/>AWS CLI + IAM])
+
+    subgraph aws[AWS · eu-central-1]
+        ssm[SSM API<br/>HTTPS, IAM-authenticated]
+        sm[[Secrets Manager<br/>rds!db-… username/password<br/>managed by RDS]]
+
+        subgraph vpc[VPC 10.0.0.0/16]
+            igw[Internet Gateway]
+            subgraph pub[public 10.0.0.0/24 · 10.0.1.0/24<br/>route 0.0.0.0/0 → IGW]
+                alb[ALB · Session 04]
+                tun[db-tunnel host t4g.nano<br/>db-tunnel-sg: NO inbound<br/>temporary, enable_db_tunnel]
+            end
+            subgraph app[private-app 10.0.10.0/24 · 10.0.11.0/24<br/>no Internet route]
+                ecs[ECS tasks · Session 04<br/>app-sg]
+            end
+            subgraph db[private-db 10.0.20.0/24 · 10.0.21.0/24<br/>local route only]
+                rds[(RDS PostgreSQL 16<br/>db.t4g.micro · single-AZ<br/>publicly_accessible=false<br/>db-sg)]
+            end
+        end
+    end
+
+    internet -- 80/443 --> igw --> alb
+    alb -- 3000 --> ecs
+    ecs -- 5432 · SG: app-sg --> rds
+    tun -- 5432 · SG: db-tunnel-sg --> rds
+    tun -- outbound 443 --> ssm
+    dev -- start-session port forwarding --> ssm
+    dev -. GetSecretValue .-> sm
+    internet -. "5432: no route, no public IP → timeout" .-x rds
+```
+
+| Path | Route | Firewall (SG) | Auth |
+|---|---|---|---|
+| App → DB (target, Session 04) | private-app → private-db, `local` route | `db-sg` ← 5432 from `app-sg` | password from Secrets Manager, TLS |
+| Admin → DB (temporary) | laptop → SSM API → tunnel host → private-db | `db-sg` ← 5432 from `db-tunnel-sg`; tunnel host has no inbound rules | IAM (SSM session) + DB password |
+| Internet → DB | **none**: no public IP, DB subnets have no IGW route | no rule | — |
+
+**Consumer бази даних** — тільки Backend (Next.js). Tunnel host — тимчасовий admin path для migrations/seed і перевірки, поки app ще не в ECS; вмикається `enable_db_tunnel=true` і видаляється разом зі своїм SG rule.
+
+### DB config source (без secret value)
+
+| Що | Звідки | Secret? |
+|---|---|---|
+| host | `terraform output db_address` | ні |
+| port, db name, user | `terraform output db_port / db_name / db_username` | ні |
+| password | Secrets Manager, ARN = `terraform output db_master_secret_arn` | **так** — генерує і зберігає RDS, не потрапляє в code, tfvars чи Terraform state |
+| `POSTGRES_URL` | збирається з цього в момент запуску (`infra/scripts/with-rds-env.sh`) | живе тільки в env процесу |
 
 ## 4. Configuration & secrets
 
